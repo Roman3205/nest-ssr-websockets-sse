@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NestJS socketIO</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 40px;
+    }
+    #log {
+      border: 1px solid #ccc;
+      padding: 10px;
+      height: 200px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+    input, button {
+      padding: 8px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Socket.IO Client</h2>
+
+  <div id="log"></div>
+
+  <input id="messageInput" type="text" placeholder="Type a message..." />
+  <button onclick="sendMessage()">Send</button>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.3.1/socket.io.js"></script>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const ROOM_ID = params.get("room")
+    const socket = io("http://localhost:3022");
+    
+    const log = document.getElementById("log");
+
+    function addLog(message) {
+      const div = document.createElement("div");
+      div.textContent = message;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    socket.on("connect", () => {
+        socket.emit("joinRoom", String(ROOM_ID));
+        addLog("Connected to room: " + ROOM_ID);
+    });
+
+    
+    socket.on("user-joined", (data) => {
+        addLog(`${data.message} joined`)
+    })
+    
+    socket.on("user-left", (data) => {
+        addLog(`${data.message} left`)
+    })
+
+    socket.on("reply", (data) => {
+      addLog("Message: " + data);
+    });
+
+    function sendMessage() {
+      const input = document.getElementById("messageInput");
+      const message = input.value;
+
+      if (!message) return;
+
+      socket.emit("newMessage", JSON.stringify({room:ROOM_ID, message: message}));
+      addLog("You: " + message);
+      input.value = "";
+    }
+  </script>
+
+</body>
+</html>
